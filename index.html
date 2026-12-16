@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#113d39"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مصروفاتي"><title>مصروفاتي | ميزانية البيت</title>
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#113d39"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; connect-src 'self' https://hoduaaktgqbhxuyhuycw.supabase.co; manifest-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مصروفاتي"><title>مصروفاتي | ميزانية البيت</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:18px 15px 110px;max-width:980px;background:#f3f6f4;color:#133b39;font:16px/1.65 system-ui,Tahoma,sans-serif;overflow-wrap:anywhere}header,.row,nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:18px}strong{font-size:24px}i{display:inline-block;padding:0 11px;background:#c6f38e;border-radius:14px;font-style:normal}small,label,p{font-size:14px;color:#516968}h2{margin:0 0 12px;font-size:19px}section,details{background:white;border:1px solid #dde6e2;border-radius:21px;padding:18px;margin-bottom:14px;break-inside:avoid}summary{cursor:pointer;font-weight:bold}button,input,select,textarea{font:inherit;font-size:16px;border-radius:12px;border:1px solid #cedbd7;min-height:46px;padding:8px 11px;color:inherit;background:white;width:100%;min-width:0}button{cursor:pointer;font-weight:650;color:#126256;border:0;background:#e7f3ef}button:active{transform:scale(.98)}.primary,button.on{background:#12675c;color:white}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);padding:9px 6px calc(10px + env(safe-area-inset-bottom));background:white;box-shadow:0 -5px 25px #123c3910;border-radius:20px 20px 0 0;gap:3px;z-index:5}nav button{font-size:14px;padding:5px 1px;background:none}label{display:block;margin:9px 0}label input,label select{display:block;margin-top:4px}.pair>*{flex:1;min-width:0}.row{padding:9px 0;border-bottom:1px solid #edf1ef;font-size:15px}.row b{flex-shrink:0}.row button,header button{width:auto;font-size:14px}.hero{background:radial-gradient(circle at 0% 0%,#23685a,transparent 55%),#103e3b;color:white;border:none;padding:22px}.hero small{color:#ceebe3}.hero strong{display:block;font-size:36px;line-height:1.5}.hero .pair{border-top:1px solid #ffffff35;padding-top:12px;margin-top:14px}.hero b{display:block;color:#ccf69f;font-size:19px}.warn,.info{padding:12px 14px;border-radius:14px;background:#fff0da;color:#874118;margin:10px 0;font-size:15px}.info{background:#e7f3ef;color:#17564e}progress{width:100%;height:12px;accent-color:#128474}textarea{height:130px}dialog{background:#f4f7f6;color:inherit;border:none;border-radius:22px;width:min(94vw,470px);max-height:88vh;padding:20px}dialog::backdrop{background:#092c2bc0}#notice{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#112f30;color:white;border-radius:14px;padding:10px 18px;z-index:8;width:max-content;max-width:90%}#store{font-size:12px}pre{white-space:pre-wrap;direction:ltr}button+button{margin:0}form>button,details>button,section>button{margin-top:10px}bdi{font-variant-numeric:tabular-nums}input[type=date]{-webkit-appearance:none;max-width:100%;display:block} @media(min-width:750px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}body{padding-top:32px}}@media(max-width:370px){section{padding:13px}nav button{font-size:12px}.row{flex-wrap:wrap}}
 header{padding-top:env(safe-area-inset-top)}#store{max-width:48%}.row{flex-wrap:wrap}dialog{max-height:85vh;overflow:auto}button{touch-action:manipulation}</style>
@@ -14,7 +14,7 @@ let today=now(),offline='جاري تجهيز العمل دون إنترنت'
 if('serviceWorker' in navigator && location.protocol!=='file:'){
 navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline='جاهز دون إنترنت';statusLine()}).catch(()=>{offline='تعذّر تجهيز وضع الطيران';statusLine()})
 }else offline='التثبيت يتطلب HTTPS'
-function statusLine(){$('store').textContent=(local&&!broken?'حفظ محلي • ':'حفظ مؤقت • ')+offline}
+function statusLine(){$('store').textContent=(local&&!broken?'حفظ محلي • ':'حفظ مؤقت • ')+offline+(typeof syncMessage!=='undefined'&&syncSession?' • '+syncMessage:'')}
 function persist(){try{navigator.storage?.persist?.().catch(()=>{})}catch{}}
 
 function next(s,d){let x=dateIn(s,0,d);return x>s?x:dateIn(s,1,d)}
@@ -38,7 +38,7 @@ if(raw!==null)try{let z=JSON.parse(raw);validate(z);D=z}catch{broken=true}
 function save(d,msg='اتحفظت التغييرات',restore=false){validate(d);check(!broken||restore,'صدّر البيانات التالفة أولًا ثم استعد نسخة سليمة')
 let data=JSON.stringify(d)
 if(local)try{check(localStorage.getItem(key)===raw,'في تغييرات من تبويب تاني. أعد فتح التطبيق.');if(raw)localStorage.setItem(key+(restore?'.restore':'.prev'),raw);localStorage.setItem(key,data);raw=data;broken=false}catch(e){if(e.message.startsWith('في تغييرات'))throw e;local=false}
-persist();D=d;$('modal').close();render();toast(local?msg:'الحفظ مؤقت فقط. صدّر نسخة الآن')}
+persist();D=d;$('modal').close();render();toast(local?msg:'الحفظ مؤقت فقط. صدّر نسخة الآن');if(local&&syncSession)syncSchedule()}
 let timer
 function toast(s){$('notice').textContent=s;$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,3300)}
 function model(d=D,T=today){
@@ -148,7 +148,7 @@ function readKey(k){try{return localStorage.getItem(k)}catch{return null}}
 function opening(){form('أرصدة البداية',note('عدّل الرصيد قبل أول حركة فقط. التغيير يعيد حساب السجل كله.',true)+input('start','أول يوم',D.start,'date')+['السيولة','المدخرات','مديونية الكارت'].map((n,i)=>input(['cash','saved','debt'][i],n,D[['cash','saved','debt'][i]]/100)).join(''),v=>{let d=clone(D);check(v.start<=today);d.start=v.start;for(let k of ['cash','saved','debt'])d[k]=num(v[k]);d.review='';d.bill=null;save(d)})}
 function dataPage(){
 let o=D.old
-return grid(box('الحفظ والنقل',note('الحفظ في المتصفح على هذا الجهاز. لا توجد مزامنة. صدّر نسخة قبل نقل الملف أو مسح بيانات المتصفح. ملف النسخة يحتوي أرقامك دون تشفير.')+btn('تنزيل نسخة كاملة JSON',"download('Masrofati-'+today,JSON.stringify(D))",true)+'<label>استعادة نسخة أو استيراد أرشيف قديم<input type="file" accept=".json,.txt" onchange="if(this.files[0])this.files[0].text().then(restore);this.value=null"></label>' +btn('استرجاع ما قبل آخر استيراد كامل',"restore(readKey(key+'.restore'))")+btn('استعادة الحفظ السابق',"restore(readKey(key+'.prev'))"))+
+return grid(syncPanel()+box('الحفظ والنقل',note('الحفظ في المتصفح على هذا الجهاز. المزامنة اختيارية عبر حسابك الخاص. صدّر نسخة قبل مسح بيانات المتصفح. ملف JSON الاحتياطي يحتوي أرقامك دون تشفير.')+btn('تنزيل نسخة كاملة JSON',"download('Masrofati-'+today,JSON.stringify(D))",true)+'<label>استعادة نسخة أو استيراد أرشيف قديم<input type="file" accept=".json,.txt" onchange="if(this.files[0])this.files[0].text().then(restore);this.value=null"></label>' +btn('استرجاع ما قبل آخر استيراد كامل',"restore(readKey(key+'.restore'))")+btn('استعادة الحفظ السابق',"restore(readKey(key+'.prev'))"))+
 fold('نقل يدوي بالنسخ واللصق','<textarea id="manual" placeholder="الصق JSON هنا"></textarea>'+btn('عرض ونسخ بياناتي',"$('manual').value=JSON.stringify(D);copyText('manual')")+btn('استيراد النص',"restore($('manual').value)"))+
 box('إعداد الأرصدة',row('تاريخ البداية',D.start)+btn('تصحيح البداية','opening()')+btn('ميزانية الشهر','go(1)')),
 box('نقل بيانات مصروفاتي القديمة',btn('قراءة النسخة القديمة من المتصفح',"restore(readKey('masrofati:v1'))")+'<p>لو لم تظهر، افتح التطبيق القديم على الكمبيوتر في نفس المتصفح الذي سجلت فيه. من أدوات المطور اختر Application ثم Local Storage وانسخ قيمة المفتاح التالي من مصدر التطبيق، ثم الصقها في النقل اليدوي.</p><pre>masrofati:v1</pre><small>أرصدة البداية تشمل أثر الماضي. الأرشيف يظهر في السجل والتحليل فقط. لا نحذف الأصل ولا نسحب بيانات حسابك السحابي.</small>')+
@@ -160,8 +160,183 @@ $('nav').innerHTML=tabs.map((t,i)=>`<button class="${page===i?'on':''}" onclick=
 $('store').textContent=local&&!broken?'● حفظ محلي · جنيه مصري':'⚠ حفظ غير متاح'
 $('app').innerHTML=(broken?note('تعذرت قراءة الحفظ. هذه أرقام البداية فقط. نزّل الأصل واستعد نسخة سليمة.',true)+btn('تنزيل الأصل',"download('recovery',raw)"):'')+(!local?note('هذه الجلسة مؤقتة. انسخ بياناتك قبل الإغلاق من بياناتي.',true):'')+[home,plan,house,records,dataPage][page](x)
 statusLine();if(page===3)filterLog()
-if(!raw&&local&&!broken&&page===0)$('app').innerHTML=box('أهلًا بك في مصروفاتي',note('بعد التثبيت افتح التطبيق من الأيقونة واستورد ملف البداية الخاص بك مرة واحدة. الأرقام هنا فارغة حتى تبدأ.')+btn('استيراد ملف البداية','go(4)',true)+btn('إدخال الأرصدة يدويًا','opening()'))}
+if(!raw&&local&&!broken&&page===0)$('app').innerHTML=box('أهلًا بك في مصروفاتي',note('بعد التثبيت افتح التطبيق من الأيقونة واستورد ملف البداية الخاص بك مرة واحدة. الأرقام هنا فارغة حتى تبدأ.')+btn('استيراد ملف البداية','go(4)',true)+btn('إدخال الأرصدة يدويًا','opening()')+btn('ربط هذا الجهاز واستعادة بياناتي','go(4)'))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today!==now()&&!$('modal').open)render()})
+
+/* Masrofati private device sync: encrypted snapshots, revision compare-and-swap. */
+const SYNC_URL="https://hoduaaktgqbhxuyhuycw.supabase.co",SYNC_PUBLIC="sb_publishable_USKQE44mjNvykzWPFnWCpg_zUkHLt_V",SYNC_TABLE='/rest/v1/masrofati_sync';
+const syncKey=key+'.sync.session',syncMeta=uid=>key+'.sync.base.'+uid;
+const enc=new TextEncoder(),dec=new TextDecoder();
+let syncSession=null,syncBusy=false,syncTimer=null,syncConflict=null,syncMessage='المزامنة غير مفعّلة',syncEpoch=0;
+function syncRead(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
+function syncWrite(k,v){localStorage.setItem(k,JSON.stringify(v))}
+try{let s=syncRead(syncKey);if(s?.uid&&s?.aes&&s?.access_token&&s?.refresh_token){syncSession=s;syncMessage='في انتظار المزامنة'}}catch{}
+function syncState(message){syncMessage=message;statusLine();let e=$('sync-status');if(e)e.textContent=message;let b=$('sync-conflict');if(b)b.hidden=!syncConflict}
+function b64(a){let x=new Uint8Array(a),s='';for(let i=0;i<x.length;i+=8192)s+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(s)}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function syncHash(s){return b64(await crypto.subtle.digest('SHA-256',enc.encode(s)))}
+async function syncDerive(phrase,uid){
+ const root=await crypto.subtle.importKey('raw',enc.encode(phrase),'PBKDF2',false,['deriveBits']);
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('Masrofati AES v1:'+SYNC_URL+':'+uid),iterations:600000,hash:'SHA-256'},root,256))
+}
+async function syncCryptoKey(s){return crypto.subtle.importKey('raw',unb64(s.aes),'AES-GCM',false,['encrypt','decrypt'])}
+async function syncEncrypt(s,plain,rev){
+ let iv=crypto.getRandomValues(new Uint8Array(12)),aes=await syncCryptoKey(s);
+ let cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('masrofati:'+s.uid+':'+rev)},aes,enc.encode(plain));
+ return JSON.stringify({v:1,iv:b64(iv),ct:b64(cipher)})
+}
+async function syncDecrypt(s,row){
+ try{let o=JSON.parse(row.payload);check(o.v===1,'إصدار تشفير غير معروف');let plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv),additionalData:enc.encode('masrofati:'+s.uid+':'+row.revision)},await syncCryptoKey(s),unb64(o.ct));let data=JSON.parse(dec.decode(plaintext));validate(data);return JSON.stringify(data)}
+ catch(e){throw Error('تعذر فك تشفير النسخة أو التحقق منها. تأكد من عبارة التشفير نفسها ولا تنشئ عبارة جديدة على الجهاز الثاني.')}
+}
+async function syncRequest(path,method='GET',body=null,token=null,prefer=null){
+ const headers={apikey:SYNC_PUBLIC,Accept:'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ if(body!==null)headers['Content-Type']='application/json';
+ if(prefer)headers.Prefer=prefer;
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),15000);
+ try{let response=await fetch(SYNC_URL+path,{method,headers,body:body===null?undefined:JSON.stringify(body),signal:ctrl.signal,cache:'no-store'});
+ let str=await response.text(),data=null;try{data=str?JSON.parse(str):null}catch{}
+ if(!response.ok){let error=new Error(response.status===429?'طلبات كثيرة. جرّب لاحقًا.':response.status===401?'جلسة المزامنة تحتاج تسجيل دخول من جديد.':response.status===403?'غير مسموح لهذا الحساب. استخدم حسابك الشخصي.':'تعذر الاتصال بخدمة المزامنة ('+response.status+').');error.status=response.status;error.code=data?.error_code||data?.code||'';throw error}return data
+ }finally{clearTimeout(timeout)}
+}
+function syncSessionFrom(data,aes){check(data?.access_token&&data?.refresh_token&&data?.user?.id,'فعّل حسابك بالبريد أولاً ثم سجّل الدخول.');return {uid:data.user.id,access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+(data.expires_in||3600),aes}}
+async function syncToken(){
+ let current=syncRead(syncKey);check(current?.uid===syncSession?.uid,'سجّل الدخول مرة أخرى.');syncSession=current;
+ if(current.expires_at>Date.now()/1000+90)return current;
+ let a;try{a=await syncRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:current.refresh_token})}catch(e){let newer=syncRead(syncKey);if(newer?.uid===current.uid&&newer.refresh_token!==current.refresh_token){syncSession=newer;return newer}throw e}
+ let s=syncSessionFrom(a,current.aes);check(s.uid===current.uid,'حساب المزامنة تغير.');check(syncRead(syncKey)?.uid===current.uid,'المزامنة متوقفة.');syncWrite(syncKey,s);syncSession=s;return s
+}
+async function syncFetch(s){let a=await syncRequest(SYNC_TABLE+'?select=revision,payload,updated_at&user_id=eq.'+encodeURIComponent(s.uid),'GET',null,s.access_token);check(Array.isArray(a)&&a.length<=1,'استجابة المزامنة غير متوقعة.');return a[0]||null}
+async function syncPush(s,plain,row){
+ const rev=row?Number(row.revision)+1:1,payload=await syncEncrypt(s,plain,rev);
+ let body={revision:rev,payload,updated_at:new Date().toISOString()};
+ let path=SYNC_TABLE+'?select=revision';
+ if(row)path+='&user_id=eq.'+encodeURIComponent(s.uid)+'&revision=eq.'+row.revision;
+ else body.user_id=s.uid;
+ let a;try{a=await syncRequest(path,row?'PATCH':'POST',body,s.access_token,'return=representation')}catch(e){if(e.status===409)return false;throw e}
+ return Array.isArray(a)&&a.length===1&&Number(a[0].revision)===rev?rev:false
+}
+function syncCurrent(snapshot){return local&&!broken&&localStorage.getItem(key)===raw&&raw===snapshot}
+function syncRecord(s,rev,hash){syncWrite(syncMeta(s.uid),{rev,hash});syncConflict=null;syncState('متزامن • '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))}
+function syncConflictSet(s,row,remote,snapshot,reason){syncConflict={uid:s.uid,row,remote,snapshot,reason};syncState('تعارض بين الجهازين — اختَر النسخة قبل المتابعة')}
+function syncDecision(localHash,remoteHash,base,hasLocal,hasRemote){
+ if(!hasRemote)return base?'missing':hasLocal?'push':'empty';
+ if(!hasLocal)return 'pull';
+ if(localHash===remoteHash)return 'same';
+ if(!base)return 'conflict';
+ if(localHash===base.hash)return 'pull';
+ if(remoteHash===base.hash)return 'push';
+ return 'conflict'
+}
+async function syncOnce(force=false){
+ if(!syncSession||syncBusy||(!force&&syncConflict)||!local||broken||(!force&&document.hidden))return;
+ if(!navigator.onLine){syncState('بدون إنترنت • التغييرات محفوظة محليًا');return}
+ if($('modal').open)return;
+ syncBusy=true;const epoch=syncEpoch,snapshot=raw;syncState('جاري المزامنة…');
+ try{
+ let s=await syncToken(),row=await syncFetch(s),remote=row?await syncDecrypt(s,row):null;
+ let lh=snapshot?await syncHash(JSON.stringify(JSON.parse(snapshot))):null,rh=remote?await syncHash(remote):null,base=syncRead(syncMeta(s.uid));
+ if(epoch!==syncEpoch||!syncCurrent(snapshot)||$('modal').open){syncState('محفوظ محليًا • في انتظار المزامنة');return}
+ let action=syncDecision(lh,rh,base,!!snapshot,!!row);
+ if(action==='empty'){syncState('ابدأ بإدخال أو استيراد بياناتك من الكمبيوتر');return}
+ if(action==='missing'){syncConflictSet(s,null,null,snapshot,'النسخة السحابية غير موجودة رغم مزامنتها سابقًا.');return}
+ if(action==='same'){syncRecord(s,Number(row.revision),lh);return}
+ if(action==='conflict'){syncConflictSet(s,row,remote,snapshot,'النسختان مختلفتان. لم يتم استبدال أي منهما.');return}
+ if(action==='pull'){
+   save(JSON.parse(remote),'تم تحديث البيانات من الجهاز الآخر',true);check(local&&raw===remote,'لم يتم حفظ النسخة على هذا الجهاز.');syncRecord(s,Number(row.revision),rh);return
+ }
+ if(action==='push'){
+   // Do not transmit first snapshot without the user's explicit activation on this device.
+   let rev=await syncPush(s,JSON.stringify(JSON.parse(snapshot)),row);
+   if(!rev){syncState('تغيّرت النسخة السحابية أثناء الحفظ. ستتم المراجعة مجددًا.');syncSchedule(700);return}
+   syncRecord(s,rev,lh);if(raw!==snapshot)syncSchedule(700)
+ }
+ }catch(e){syncState((e.name==='AbortError'||e instanceof TypeError)?'الاتصال غير متاح • محفوظ محليًا':e.message||'تعذر المزامنة • محفوظ محليًا')}
+ finally{syncBusy=false}
+}
+function syncSchedule(ms=800){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncOnce(),ms)}
+function syncPanel(){
+ return box('مزامنة الآيفون والكمبيوتر',
+ '<p id="sync-status" role="status">'+esc(syncMessage)+'</p>'+
+ (syncSession?pair(btn('مزامنة الآن','syncOnce(true)',true),btn('فصل هذا الجهاز','syncSignout()')):btn('ربط هذا الجهاز','syncLogin()',true))+
+ '<div id="sync-conflict" '+(syncConflict?'':'hidden')+'>'+btn('مراجعة التعارض','syncResolve()',true)+'</div>'+
+ (readKey(key+'.sync.conflict.local')?btn('تنزيل نسخة الجهاز قبل التعارض',"download('Masrofati-local-conflict',readKey(key+'.sync.conflict.local'))"):'')+(readKey(key+'.sync.conflict.cloud')?btn('تنزيل نسخة السحابة قبل التعارض',"download('Masrofati-cloud-conflict',readKey(key+'.sync.conflict.cloud'))"):'')+'<small>البيانات المالية مشفرة قبل رفعها. ابدأ من الجهاز الذي يحتوي على السجل الصحيح ثم استخدم الحساب وعبارة التشفير نفسيهما على الجهاز الآخر. عند التعارض لا يتم الدمج أو الاستبدال تلقائيًا.</small>')
+}
+function syncLogin(){
+ if(syncBusy)return;
+ const f=form('ربط جهاز بالمزامنة',
+ note('استخدم بريد حساب Supabase الشخصي. أول مرة اختر إنشاء حساب، ثم فعّل البريد وسجّل الدخول. اختر عبارة تشفير طويلة واحفظها خارج التطبيق؛ ستحتاجها على الجهاز الثاني.')+
+ select('mode','الإجراء',['تسجيل الدخول','إنشاء حساب لأول مرة'])+
+ input('email','بريدك الإلكتروني','','email')+
+ '<label>كلمة مرور الحساب<input name="password" type="password" autocomplete="current-password" required minlength="10"></label>'+
+ '<label>عبارة تشفير منفصلة (١٢ حرفًا على الأقل)<input name="phrase" type="password" autocomplete="off" required minlength="12"></label>'+
+ '<small>لا تستخدم نفس عبارة التشفير وكلمة المرور. احتفظ بالعبارة ونسخة JSON الخاصة؛ لا يمكن استعادة البيانات المشفرة بدونها.</small>',
+ async v=>{
+  let submit=f.querySelector('button.primary');submit.disabled=true;
+  try{
+   check(!syncBusy,'انتظر المزامنة الحالية.');check(local&&!broken,'أصلح الحفظ المحلي قبل الربط.');
+   check(navigator.onLine,'اتصل بالإنترنت أولاً.');
+   let email=v.email.trim().toLowerCase(),password=v.password,phrase=v.phrase;
+   check(password.length>=10&&phrase.length>=12&&password!==phrase,'اختر كلمة مرور ١٠ أحرف وعبارة مختلفة ١٢ حرفًا على الأقل.');
+   if(v.mode==='1'){
+    await syncRequest('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index[.]html$/,'')),'POST',{email,password});
+    $('err').innerHTML=note('راجع بريدك لتأكيد التسجيل. إذا فتح رابط التأكيد صفحة غير متاحة، ارجع للتطبيق وحاول تسجيل الدخول بعد الضغط عليه. ثم اختر تسجيل الدخول.');
+    f.elements.mode.value='0';return
+   }
+   let a=await syncRequest('/auth/v1/token?grant_type=password','POST',{email,password});
+   let uid=a?.user?.id;check(uid,'تعذر تسجيل الدخول. راجع البريد وتأكيد الحساب.');
+   let s=syncSessionFrom(a,await syncDerive(phrase,uid));
+   let row=await syncFetch(s);
+   if(row)await syncDecrypt(s,row); // Never persist a wrong key or overwrite ciphertext.
+   if(!row&&raw&&!confirm('هذا الجهاز سيبدأ نسخة سحابية مشفرة من سجلك الحالي. هل هذه هي النسخة الصحيحة؟'))return;
+   check(f.isConnected&&$('modal').open&&$('modal').querySelector('form')===f,'أُغلقت نافذة الربط. أعد فتحها.');syncWrite(syncKey,s);syncSession=s;syncEpoch++;syncConflict=null;syncState('تم ربط الجهاز • جاري المزامنة');
+   $('modal').close();render();syncSchedule(100)
+  }catch(e){if(!f.isConnected||!$('err'))return;$('err').innerHTML=note(esc(e.status===400?'تعذر الدخول أو إنشاء الحساب. راجع البريد وكلمة المرور والتأكيد، أو حاول مجددًا بعد قليل.':e.message),true)}
+  finally{submit.disabled=false}
+ },'متابعة');
+ f.elements.mode.onchange=()=>{f.elements.password.autocomplete=f.elements.mode.value==='1'?'new-password':'current-password'}
+}
+async function syncSignout(){
+ if(syncBusy){toast('انتظر المزامنة الحالية.');return}
+ if(!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك المحلية ستظل موجودة.'))return;
+ syncEpoch++;let old=syncSession;syncSession=null;syncConflict=null;clearTimeout(syncTimer);
+ try{localStorage.removeItem(syncKey)}catch{}
+ syncState('المزامنة غير مفعّلة');render();
+ if(old&&navigator.onLine)try{await syncRequest('/auth/v1/logout?scope=local','POST',null,old.access_token)}catch{}
+}
+function syncSummary(plain){if(!plain)return 'لا توجد نسخة';let d=JSON.parse(plain),b=balances(d);return d.tx.length+' حركة جديدة • '+(d.old?.expenses?.length||0)+' مؤرشفة • سيولة '+fmt(b.c)+' ج • دين '+fmt(b.b)+' ج'}
+function syncResolve(){
+ if(!syncConflict||syncBusy)return;
+ let c=syncConflict;
+ form('مراجعة اختلاف النسختين',note(esc(c.reason),true)+
+ row('هذا الجهاز',esc(syncSummary(raw)))+row('السحابة',esc(syncSummary(c.remote)))+
+ btn('تحميل نسخة هذا الجهاز',"download('Masrofati-local-conflict',raw||JSON.stringify(D))")+
+ (c.remote?btn('تحميل نسخة السحابة',"download('Masrofati-cloud-conflict',syncConflict.remote)"):'')+
+ select('choice','اختيار النسخة المعتمدة',c.remote?['اختر بعد مراجعة النسختين','احتفظ بهذا الجهاز وارفعه','استعد نسخة السحابة']:['اختر بعد مراجعة النسختين','احتفظ بهذا الجهاز وارفعه']),
+ async v=>{
+ if(v.choice==='0'){ $('err').innerHTML=note('حدّد النسخة التي تريدها أولاً.',true);return}
+ if(syncBusy||!syncSession||syncConflict!==c)return;
+ if(!confirm('سيتم حفظ نسخة احتياطية محلية للنسختين ثم اعتماد الاختيار. هل أنت متأكد؟'))return;
+ syncBusy=true;let snapshot=raw;
+ try{
+  let s=await syncToken(),latest=await syncFetch(s);check(s.uid===c.uid,'الحساب تغير.');
+  check((latest?.revision||null)===(c.row?.revision||null),'تغيرت نسخة السحابة. أعد المزامنة والمراجعة.');
+  check(syncCurrent(snapshot),'تغيرت النسخة المحلية. أعد المراجعة.');
+  if(raw)localStorage.setItem(key+'.sync.conflict.local',raw);
+  if(c.remote)localStorage.setItem(key+'.sync.conflict.cloud',c.remote);
+  if(v.choice==='2'){check(c.remote,'لا توجد نسخة سحابية.');save(JSON.parse(c.remote),'تم اعتماد نسخة السحابة',true);check(local&&raw===c.remote,'الحفظ غير متاح.');syncRecord(s,Number(latest.revision),await syncHash(c.remote))}
+  else{check(snapshot,'لا توجد بيانات محفوظة هنا.');let plain=JSON.stringify(JSON.parse(snapshot)),rev=await syncPush(s,plain,latest);check(rev,'تغيرت السحابة. لم يتم الاستبدال.');syncRecord(s,rev,await syncHash(plain));$('modal').close()}
+  render();toast('تم حل التعارض. احتفظ بالنسخ الاحتياطية.');
+ }catch(e){$('err').innerHTML=note(esc(e.message),true);syncState('لم يُحل التعارض — بياناتك محفوظة')}
+ finally{syncBusy=false}
+ },'اعتماد الاختيار')
+}
+window.addEventListener('online',()=>syncSchedule(100));window.addEventListener('offline',()=>{if(syncSession)syncState('بدون إنترنت • محفوظ محليًا')});
+window.addEventListener('focus',()=>syncSchedule(250));document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSchedule(250)});
+setInterval(()=>{if(syncSession&&!document.hidden&&!syncConflict)syncOnce()},20000);
+if(syncSession)syncSchedule(1200);
+
 render()
 </script></html>
 
