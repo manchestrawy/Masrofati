@@ -1,0 +1,167 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#113d39"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مصروفاتي"><title>مصروفاتي | ميزانية البيت</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px 15px 110px;max-width:980px;background:#f3f6f4;color:#133b39;font:16px/1.65 system-ui,Tahoma,sans-serif;overflow-wrap:anywhere}header,.row,nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:18px}strong{font-size:24px}i{display:inline-block;padding:0 11px;background:#c6f38e;border-radius:14px;font-style:normal}small,label,p{font-size:14px;color:#516968}h2{margin:0 0 12px;font-size:19px}section,details{background:white;border:1px solid #dde6e2;border-radius:21px;padding:18px;margin-bottom:14px;break-inside:avoid}summary{cursor:pointer;font-weight:bold}button,input,select,textarea{font:inherit;font-size:16px;border-radius:12px;border:1px solid #cedbd7;min-height:46px;padding:8px 11px;color:inherit;background:white;width:100%;min-width:0}button{cursor:pointer;font-weight:650;color:#126256;border:0;background:#e7f3ef}button:active{transform:scale(.98)}.primary,button.on{background:#12675c;color:white}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);padding:9px 6px calc(10px + env(safe-area-inset-bottom));background:white;box-shadow:0 -5px 25px #123c3910;border-radius:20px 20px 0 0;gap:3px;z-index:5}nav button{font-size:14px;padding:5px 1px;background:none}label{display:block;margin:9px 0}label input,label select{display:block;margin-top:4px}.pair>*{flex:1;min-width:0}.row{padding:9px 0;border-bottom:1px solid #edf1ef;font-size:15px}.row b{flex-shrink:0}.row button,header button{width:auto;font-size:14px}.hero{background:radial-gradient(circle at 0% 0%,#23685a,transparent 55%),#103e3b;color:white;border:none;padding:22px}.hero small{color:#ceebe3}.hero strong{display:block;font-size:36px;line-height:1.5}.hero .pair{border-top:1px solid #ffffff35;padding-top:12px;margin-top:14px}.hero b{display:block;color:#ccf69f;font-size:19px}.warn,.info{padding:12px 14px;border-radius:14px;background:#fff0da;color:#874118;margin:10px 0;font-size:15px}.info{background:#e7f3ef;color:#17564e}progress{width:100%;height:12px;accent-color:#128474}textarea{height:130px}dialog{background:#f4f7f6;color:inherit;border:none;border-radius:22px;width:min(94vw,470px);max-height:88vh;padding:20px}dialog::backdrop{background:#092c2bc0}#notice{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#112f30;color:white;border-radius:14px;padding:10px 18px;z-index:8;width:max-content;max-width:90%}#store{font-size:12px}pre{white-space:pre-wrap;direction:ltr}button+button{margin:0}form>button,details>button,section>button{margin-top:10px}bdi{font-variant-numeric:tabular-nums}input[type=date]{-webkit-appearance:none;max-width:100%;display:block} @media(min-width:750px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}body{padding-top:32px}}@media(max-width:370px){section{padding:13px}nav button{font-size:12px}.row{flex-wrap:wrap}}
+header{padding-top:env(safe-area-inset-top)}#store{max-width:48%}.row{flex-wrap:wrap}dialog{max-height:85vh;overflow:auto}button{touch-action:manipulation}</style>
+<header><strong><i>م</i> مصروفاتي</strong><div id="store"></div></header>
+<noscript>المعاينة لا تشغّل التطبيق. افتح الملف في متصفح يدعم JavaScript.</noscript>
+<main id="app"></main><nav id="nav"></nav><dialog id="modal"></dialog><div hidden id="notice" role="status"></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), key='masrofati.family.3:'+location.pathname.replace(/index[.]html$/,''),clone=x=>JSON.parse(JSON.stringify(x)),pos=x=>Math.max(0,x),sum=(a,f=x=>x.a)=>a.reduce((n,x)=>n+f(x),0)
+const fmt=a=>(a/100).toLocaleString('en-US',{maximumFractionDigits:2}),m=a=>'<bdi>'+fmt(a)+'</bdi> ج',iso=d=>d.toISOString().slice(0,10),add=(s,n)=>iso(new Date(Date.parse(s)+86400000*n)),days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000),now=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Cairo'}).format(new Date()),validDate=s=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&add(s,0)===s
+function dateIn(s,offset,d){let [y,b]=s.split('-').map(Number);return iso(new Date(Date.UTC(y,b-1+offset,Math.min(d,new Date(Date.UTC(y,b+offset,0)).getUTCDate()))))}
+let today=now(),offline='جاري تجهيز العمل دون إنترنت'
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline='جاهز دون إنترنت';statusLine()}).catch(()=>{offline='تعذّر تجهيز وضع الطيران';statusLine()})
+}else offline='التثبيت يتطلب HTTPS'
+function statusLine(){$('store').textContent=(local&&!broken?'حفظ محلي • ':'حفظ مؤقت • ')+offline}
+function persist(){try{navigator.storage?.persist?.().catch(()=>{})}catch{}}
+
+function next(s,d){let x=dateIn(s,0,d);return x>s?x:dateIn(s,1,d)}
+function check(ok,msg='راجع الأرقام والتواريخ'){if(!ok)throw Error(msg)}
+function num(s){let v=String(s).trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[٫,]/g,'.');check(/^\d{1,8}(\.\d{1,2})?$/.test(v),'اكتب مبلغًا موجبًا بدون فاصل آلاف وبحد أقصى منزلتين عشريتين');return Math.round(+v*100)}
+const cats=['البيت','ماما','صدقة','ضروريات أخرى','طوارئ','اختياري'],types=['مصروف نقدي','مرتب وصل','دخل آخر وصل','مشتريات كريديت','سداد CIB','فوائد ورسوم على الكارت','إيداع في المدخرات','سحب من المدخرات','سحب نقدي من الكارت','سلفة لشخص','استرداد سلفة','شراء استثمار','بيع استثمار'],tabs=['اليوم','الخطة','البيت','السجل','بياناتي']
+let init={v:3,start:today,cash:0,debt:0,saved:0,limit:100,salary:0,pay:29,goal:0,plan:[0,0,0,0],left:null,review:'',due:dateIn(today,+ (today.slice(-2)>'05'),5),bill:null,marker:0,tx:[],stock:[],old:null},D=clone(init),page=0,raw=null,local=true,broken=false
+const money=x=>Number.isSafeInteger(x)&&x>=0&&x<1e10,amounts=v=>Array.isArray(v)&&v.length===4&&v.every(money),str=x=>typeof x==='string',expense=x=>[0,3].includes(x.t)
+function balances(d){let c=d.cash,b=d.debt,s=d.saved
+for(let x of d.tx.slice().sort((a,b)=>a.d.localeCompare(b.d))){
+let a=x.a;c+=a*[-1,1,1,0,-1,0,-1,1,1,-1,1,-1,1][x.t];b+=a*[0,0,0,1,-1,1,0,0,1,0,0,0,0][x.t];s+=a*[0,0,0,0,0,0,1,-1,0,0,0,0,0][x.t]
+check(c>=0,'السيولة لا تكفي في تاريخ الحركة. سجّل مصدر المبلغ الفعلي أولًا.');check(b>=0&&s>=0,'السداد أو السحب أكبر من الرصيد')}
+return {c,b,s}}
+function legacy(o){check(o&&Array.isArray(o.expenses)&&o.expenses.every(x=>validDate(x.date)&&num(x.amount)>=0)&&['loans','invest'].every(k=>!o[k]||Array.isArray(o[k])&&o[k].every(x=>x&&typeof x==='object')),'ملف قديم غير متوافق')}
+function validate(d){check(d.start<=now()&&d.v===3&&validDate(d.start)&&validDate(d.due)&&[28,29].includes(d.pay)&&[d.cash,d.debt,d.saved,d.limit,d.salary,d.goal].every(money)&&d.limit>0&&amounts(d.plan)&&(d.left===null||amounts(d.left))&&str(d.review)&&Array.isArray(d.tx)&&Number.isInteger(d.marker)&&d.marker>=0&&d.marker<=d.tx.length&&(d.bill===null||money(d.bill))&&Array.isArray(d.stock),'صيغة النسخة غير سليمة')
+for(let x of d.tx)check(Number.isInteger(x.t)&&types[x.t]&&Number.isInteger(x.k)&&cats[x.k]&&validDate(x.d)&&x.d>=d.start&&x.d<=now()&&money(x.a)&&x.a&&str(x.n)&&money(x.q)&&str(x.u))
+for(let p of d.stock)check(str(p.n)&&str(p.u)&&[p.q,p.min,p.want].every(money))
+if(d.old!==null)legacy(d.old);balances(d)}
+try{raw=localStorage.getItem(key)}catch{local=false}
+if(raw!==null)try{let z=JSON.parse(raw);validate(z);D=z}catch{broken=true}
+function save(d,msg='اتحفظت التغييرات',restore=false){validate(d);check(!broken||restore,'صدّر البيانات التالفة أولًا ثم استعد نسخة سليمة')
+let data=JSON.stringify(d)
+if(local)try{check(localStorage.getItem(key)===raw,'في تغييرات من تبويب تاني. أعد فتح التطبيق.');if(raw)localStorage.setItem(key+(restore?'.restore':'.prev'),raw);localStorage.setItem(key,data);raw=data;broken=false}catch(e){if(e.message.startsWith('في تغييرات'))throw e;local=false}
+persist();D=d;$('modal').close();render();toast(local?msg:'الحفظ مؤقت فقط. صدّر نسخة الآن')}
+let timer
+function toast(s){$('notice').textContent=s;$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,3300)}
+function model(d=D,T=today){
+let {c,b,s}=balances(d),last=d.tx.filter(x=>x.t===1).map(x=>x.d).sort().pop(),start=last||d.start,end=last?dateIn(last,1,d.pay):next(start,d.pay),n=Math.max(1,days(T,end)),tx=d.tx.filter(x=>x.d>=start),out=tx.filter(expense),spent=cats.map((_,k)=>sum(out.filter(x=>x.k===k))),base=last?d.plan:d.left||d.plan,left=base.map((v,i)=>pos(v-spent[i])),needs=sum(left,x=>x)
+let paid=sum(d.tx.slice(d.marker).filter(x=>x.t===4)),bill=d.bill===null?null:pos(d.bill-paid),unknown=b>0&&(bill===null||d.due<T&&bill===0||d.due<end&&dateIn(d.due,1,5)<end),reserve=Math.min(b,(bill||0)+sum(d.tx.slice(d.marker).filter(x=>[3,5,8].includes(x.t)))),gap=c-needs-reserve,ready=d.review===start&&!!(last||d.left)&&!unknown&&T<end&&b<=d.limit,free=ready?pos(gap):0
+let home=Math.min(c,left[0]),daily=Math.floor(free/n),week=Math.floor(free*Math.min(n,7)/n),recent=out.filter(x=>x.d>=add(T,-13)&&x.t===0&&x.k>=3&&x.k!==4),rate=sum(recent)/Math.min(14,days(start,T)+1)
+let burn=Math.max(rate,left[3]/n)+left[0]/n,run=c,empty=c?null:T
+for(let i=0;i<n&&!empty;i++){run-=burn+(i===0?left[1]+left[2]:0)+(add(T,i)===(d.due<T?T:d.due)?reserve:0);if(run<=.001)empty=add(T,i)}
+let net=sum(tx.filter(x=>x.t===6))-sum(tx.filter(x=>x.t===7)),flow=sum(tx.filter(x=>[1,2].includes(x.t)))-sum(out)-sum(tx.filter(x=>x.t===5)),real=Math.min(free,pos(flow-pos(net)-sum(tx.filter(x=>[4,9,11].includes(x.t))))),buffer=Math.min(real,pos(d.goal-s)),extra=Math.min(pos(b-reserve),real-buffer)
+return {c,b,s,last,start,end,n,tx,out,spent,base,left,needs,bill,unknown,reserve,gap,ready,free,home,daily,week,rate,empty,net,flow,real,buffer,extra}}
+
+const row=(n,v)=>`<div class="row"><span>${n}</span><b>${v}</b></div>`,box=(n,v)=>`<section><h2>${n}</h2>${v}</section>`,note=(s,w=false)=>`<div class="${w?'warn':'info'}">${s}</div>`,btn=(s,a,p=false)=>`<button type="button" class="${p?'primary':''}" onclick="${esc(a)}">${s}</button>`,input=(n,l,v='',type='decimal',req=true)=>`<label>${l}<input name="${n}" value="${esc(v)}" ${type==='decimal'?'inputmode="decimal"':'type="'+type+'"'} ${req?'required':''}></label>`,select=(n,l,arr,k=0)=>`<label>${l}<select name="${n}">${arr.map((s,i)=>`<option value="${i}" ${i===k?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`,pair=(a,b)=>`<div class="pair">${a}${b}</div>`,grid=(a,b)=>`<div class="grid"><div>${a}</div><div>${b}</div></div>`,bar=(x,y)=>`<progress value="${Math.min(x,y||1)}" max="${y||1}"></progress>`,fold=(n,v)=>`<details><summary>${n}</summary>${v}</details>`
+function go(i){page=i;render();scrollTo(0,0)}
+function form(title,html,fn,label='حفظ'){
+let el=$('modal');el.innerHTML=`<div class="row"><h2>${title}</h2>${btn('إغلاق',"$('modal').close()")}</div><form>${html}<div role="alert" id="err"></div><button class="primary">${label}</button></form>`
+let f=el.querySelector('form');f.onsubmit=e=>{e.preventDefault();try{fn(Object.fromEntries(new FormData(f)))}catch(e){$('err').innerHTML=note(esc(e.message),true)}}
+if(!el.open)el.showModal();el.scrollTop=0;return f}
+function entry(t=0,k=0,p=-1){
+let item=D.stock[p],x=model()
+let f=form('تسجيل حركة',select('t','الحركة',types,t)+input('a',item?'إجمالي سعر الشراء':'المبلغ بالجنيه',t===1?D.salary/100:'')+'<div id="category">'+select('k','البند',cats,k)+'</div>'+input('n','الاسم أو الوصف',item?.n||'','text',false)+input('d','تاريخ التنفيذ',today,'date')+'<div id="qty">'+pair(input('q','الكمية للمقارنة',item?pos(item.want-item.q)/100:'','decimal',false),input('u','الوحدة',item?.u||'','text',false))+'</div><div id="hint"></div>',v=>{
+let d=clone(D),t=+v.t,k=+v.k,a=num(v.a),is=[0,3].includes(t),q=is&&v.q?num(v.q):0,u=v.u.trim(),n=v.n.trim()
+check(a&&v.d>=D.start&&v.d<=today,'راجع المبلغ والتاريخ. أول يوم متاح '+D.start)
+if(t===1)check(!x.last||days(x.last,v.d)>=20,'في مرتب متسجل بالفعل. راجع السجل قبل إضافة مرتب جديد')
+if(q)check(n&&u,'اكتب اسم الصنف والوحدة للمقارنة')
+if(p>=0){check(q&&is&&k===0&&u===item.u&&n===item.n,'راجع الصنف والكمية والوحدة');d.stock[p].q+=q}
+if([3,8].includes(t)&&x.b+a>d.limit)check(confirm('الحركة تتجاوز الحد. هل نُفذت فعلًا وتريد إثباتها؟'),'تم الإلغاء')
+if(t===4&&x.b&&d.bill!==null)check(confirm('هل السداد مقيد بالفعل لدى البنك؟ سيخصم من الاستحقاق المسجل.'),'سجله عند تأكيد القيد')
+d.tx.push({t,k,a,d:v.d,q,u,n,stock:p>=0?item.id:null});if(t===1){d.review='';if(x.gap<0||x.left.slice(1).some(Boolean))check(confirm('هل راجعت أي التزامات سابقة غير مدفوعة؟ أضف المتأخرات للضروريات عند تأكيد الخطة الجديدة.'),'راجع الدورة السابقة')}
+save(d)},'تسجيل الحركة')
+function change(){let j=+f.elements.t.value; $('category').hidden=$('qty').hidden=![0,3].includes(j);$('hint').innerHTML=[3,8].includes(j)?note('لإثبات حركة تمت فقط. تزيد الدين ولا تُحسب دخلًا. سجّل أي رسوم منفصلة.',true):j===1?note('يبدأ دورة جديدة. أكّد المبلغ الذي استلمته فعلًا.'):j===4?note('سجّل السداد مرة واحدة بعد القيد. أي استخدام جديد للكارت عملية مستقلة.'):''}
+f.elements.t.onchange=()=>{f.elements.a.value='';change()};change();if(p>=0){for(let a of ['t','k'])for(let o of f.elements[a].options)o.disabled=!(a==='t'?[0,3]:[0]).includes(+o.value);f.elements.n.readOnly=f.elements.u.readOnly=true}f.elements.a.focus()}
+function guidance(x){
+let pace=x.rate*x.n-x.left[3]-x.free
+return (x.ready&&pace>0?note('بمتوسط الصرف الحالي، المصاريف اليومية الأخرى قد تتجاوز المتاح بمقدار '+m(Math.ceil(pace))+'. راجع الاختياري اليوم.',true):'')+
+(x.bill>0&&x.bill>pos(x.c-x.needs)?note('المبلغ غير المغطى من الكشف بعد الضروريات '+m(x.bill-pos(x.c-x.needs))+'. راجع البنك قبل '+D.due,true):'')+
+(D.stock.some(p=>p.q<=p.min)?note('عندك نواقص في قائمة البيت. راجع الكميات قبل الشراء.'):'')+
+(!x.c?note('السيولة نفدت. راجع الموجود في البيت قبل أي شراء. المدخرات منفصلة وأي سحب منها يحتاج تسجيل.',true):'')+
+(x.end<=today?note('موعد القبض وصل. سجّل المرتب عند استلامه فقط.',true):'')+
+(x.unknown?note('راجع كشف CIB وسجّل المبلغ المتبقي وتاريخه. أوقف الشراء الاختياري لحين المراجعة.',true):'')+
+(x.bill&&D.due<=add(today,5)?note((D.due<today?'استحقاق فات موعده':'استحقاق قريب')+' · '+m(x.bill)+' يوم '+D.due,true):'')+
+(x.b>=D.limit?note('الكارت وصل للحد أو تخطّاه. أي سداد يعقبه استخدام جديد يقلّل التقدم الفعلي.',true):'')+
+(!x.ready&&D.review!==x.start?note('راجع المتبقي من احتياجات الدورة في الخطة لفتح الميزانية المرنة.'):'')+
+(x.ready&&x.gap<0?note('في عجز. أوقف الاختياري وراجع البنود قبل الدفع. لو الاستحقاق غير مغطى تواصل مع البنك قبل موعده.',true):'')+
+(x.ready&&x.free?note('خلي المصروف الإضافي اليوم في حدود '+m(x.daily)+' وراجع الحد بعد أي طارئ.'):'')}
+function home(x){
+let hero=`<section class="hero"><small>السيولة الفعلية • ${today}</small><strong>${m(x.c)}</strong><small>القبض المتوقع ${x.end} · ${pos(days(today,x.end))} يوم متبقي</small>${pair('<div>مرن اليوم<b>'+m(x.daily)+'</b></div>','<div>حتى ٧ أيام<b>'+m(x.week)+'</b></div>')}</section>`
+return grid(hero+box('حركة سريعة',pair(btn('＋ مصروف','entry()',true),btn('أشتري ولا لأ؟','simulate()'))+pair(btn('وصل المرتب','entry(1)'),btn('طارئ','simulate(4)'))+'<small>للسداد والتحويل والسحب، غيّر نوع الحركة من «مصروف».</small>')+box('خطوتك النهارده',guidance(x)+pair(btn('راجع الخطة','go(1)'),btn('كشف CIB','statement()'))),
+box('لحد القبض',row('للبيت اليوم من المتاح',m(Math.floor(x.home/x.n)))+row('للبيت حتى ٧ أيام',m(Math.floor(x.home*Math.min(7,x.n)/x.n)))+row('المتبقي للضروريات والالتزامات',m(x.needs))+row('محجوز للكارت',x.unknown?'غير مكتمل':m(x.reserve))+row(x.gap<0?'عجز الخطة المسجلة':'غير موزّع',m(Math.abs(x.gap)))+(!x.last&&!D.left?note('تقدير احترازي بالشهر كاملًا. أدخل فقط ما تبقّى وقت البداية من الخطة.',true):'')+row('نفاد السيولة المتوقع',x.empty||'لم يظهر قبل القبض')+'<small>التوقع يخصم ماما والصدقة فورًا، والكارت في موعده، ويوزّع البيت ويأخذ الأكبر من متوسط المصروف النقدي الآخر خلال آخر ١٤ يومًا والضروريات الأخرى اليومية. لا يشمل مبالغ مجهولة أو تكرار الطوارئ.</small>')+box('مركزك المالي',row('مدخرات منفصلة',m(x.s))+row('مديونية CIB',m(x.b))+bar(x.b,D.limit)+row('صافي النقد والمدخرات بعد الدين',m(x.c+x.s-x.b))+row('صافي تحويلات الادخار بالدورة',m(x.net))+btn('فكّر معايا','ask()')))}
+function simulate(k=5){
+form(k===4?'إعادة توزيع بعد طارئ':'أشتري ولا لأ؟',input('a','السعر الإجمالي')+select('k','البند',cats,k)+input('n','الوصف','','text',false)+select('t','طريقة الدفع',['نقدي','كريديت'])+'<div id="result"></div>',v=>{
+let x=model(),a=num(v.a),k=+v.k,covered=Math.min(x.left[k]||0,a),after=x.gap-a+covered,card=+v.t
+check(a);let msg=card?'يزيد الدين إلى '+m(x.b+a)+(x.b+a>D.limit?' ويتخطى الحد':'')+'. تجنّب تمويله بالكارت.':a>x.c?'السيولة لا تكفي. ينقصك '+m(a-x.c):!x.ready?'المعلومات ناقصة. أجّل غير الضروري.':after<0?'العجز بعد الدفع '+m(-after):a-covered>x.daily?'يتجاوز حد اليوم. راجع توقيت الشراء.':'داخل الحد الحالي.'
+$('result').innerHTML=note(esc(v.n)+' '+msg,true)+row('السيولة بعدها',m(x.c-(card?0:a)))+row('من بند محجوز',m(covered))+row('المرن اليوم بعدها',m(x.ready?Math.floor(pos(after)/x.n):0))+row('مرن حتى ٧ أيام',m(x.ready?Math.floor(pos(after)*Math.min(7,x.n)/x.n):0))+'<small>محاكاة فقط. تُعاد القسمة تلقائيًا عند التسجيل دون سحب المدخرات.</small>'+(card||a>x.c?'':btn('سجّل بعد الدفع','takeSim()'));window.takeSim=()=>{entry(0,k);let f=$('modal').querySelector('form');f.elements.a.value=v.a;f.elements.n.value=v.n}},'احسب التأثير')}
+function ask(){let x=model();form('فكّر معايا',input('q','اسأل عن الكارت أو البيت أو الادخار أو اليوم','','text')+'<div id="answer"></div>',v=>{$('answer').innerHTML=note(/دين|كارت|فيزا|سداد|كريديت/.test(v.q)?'الدين '+m(x.b)+' · '+(x.unknown?'حدّث الكشف': 'المتبقي بالكشف '+m(x.bill||0)):/بيت|أكل|اكل/.test(v.q)?'المتبقي من بند البيت '+m(x.left[0])+' والمتاح له '+m(x.home):/وفر|ادخ|أدخ|حوش/.test(v.q)?'صافي تحويلاتك '+m(x.net)+' · المتاح المؤكد للتعافي '+m(x.real):'المرن اليوم '+m(x.daily))+guidance(x)},'تحليل محلي')}
+
+
+function statement(){let x=model()
+form('كشف حساب CIB',note('اكتب المتبقي المطلوب حسب كشف البنك بعد كل السداد المقيد. راجع التاريخ الفعلي حتى لو فات. لا تُدخل الحد الائتماني بدل مبلغ الكشف.')+input('bill','المتبقي من الكشف',x.bill===null?'':x.bill/100)+input('due','تاريخ الاستحقاق',D.due,'date')+'<small>التحديث يلغي حجز العمليات السابقة خارج الكشف. ستظل في إجمالي الدين. راجع المتبقي عند صدور كشف جديد.</small>',v=>{
+let d=clone(D);d.bill=num(v.bill);check(d.bill<=x.b,'المبلغ أكبر من الدين. راجع الرصيد والرسوم');d.due=v.due;d.marker=d.tx.length;save(d)})}
+function configure(first=false){
+let x=model(),a=first?D.left||D.plan:D.plan
+form(first?'الباقي وقت بدء التسجيل':'خطة كل مرتب',note(first?'من يوم '+D.start+'، اكتب الباقي وقتها قبل أي حركات سجلتها هنا. لو دفعت بند بالكامل اكتب صفر.':'أدرج الفواتير والمواصلات والعلاج وأي ضروريات خارج البيت. التعديلات تسري على آخر مرتب مسجل والقادم.')+a.map((v,i)=>input('b'+i,cats[i],v/100)).join('')+(first?'':input('salary','المرتب المتوقع',D.salary/100)+select('pay','يوم القبض المتوقع',['٢٨','٢٩'],D.pay-28)+input('goal','هدف احتياطي الطوارئ (صفر لو لم تحدده)',D.goal/100)+input('limit','حد الكارت',D.limit/100)),v=>{
+let d=clone(D),values=a.map((_,i)=>num(v['b'+i]))
+if(first)d.left=values;else{d.plan=values;d.pay=28+(+v.pay);for(let k of ['salary','goal','limit'])d[k]=num(v[k])}
+if(first||x.last)d.review=x.start;save(d)},'راجعت البنود • حفظ')}
+function plan(x){
+let rem=D.salary-sum(D.plan,x=>x),dueNext=D.due>=x.end&&D.due<dateIn(x.end,1,D.pay),before=x.gap<0?pos(-x.gap):0
+return grid(box('توزيع المرتب القادم',row('متوقع فقط • '+x.end,m(D.salary))+D.plan.map((v,i)=>row(cats[i],m(v))+bar(v,D.salary)).join('')+row(rem>=0?'قبل الكارت وأي بند ناقص':'عجز قبل الكارت',m(Math.abs(rem)))+(dueNext&&x.bill!==null?row('بعد استحقاق '+D.due,m(rem-x.bill)):note('لا يوجد كشف مؤكد للدورة القادمة.'))+(before&&x.ready?note('في فجوة حالية '+m(before)+' راجع أي التزام سينتقل للشهر القادم.',true):'')+'<small>الخطة لا تضيف المرتب للسيولة. لو اليوم ٢٩ غير موجود نستخدم آخر يوم في فبراير.</small>'+btn('تعديل الخطة والاحتياطي','configure()',true))+
+box('الدورة من '+x.start,x.left.map((a,i)=>row(cats[i]+' • صُرف '+m(x.spent[i]),'باقي '+m(a))+bar(x.spent[i],x.base[i])+(x.spent[i]>x.base[i]?note('تجاوز '+m(x.spent[i]-x.base[i]),true):'')).join('')+row('طوارئ واختياري',m(x.spent[4]+x.spent[5]))+btn(x.last?'تأكيد الضروريات للدورة':'ضبط باقي أول دورة',x.last?'configure()':'configure(true)',true)),
+box('بطاقة CIB • يوم ٥',row('الدين / الحد',m(x.b)+' / '+m(D.limit))+bar(x.b,D.limit)+row('المتبقي • '+D.due,x.bill===null?'غير مُدخل':m(x.bill))+row('صافي انخفاض الدين منذ البداية',m(D.debt-x.b))+row('الفوائد والرسوم بالدورة',m(sum(x.tx.filter(z=>z.t===5))))+note('المشتريات والسحب والرسوم بعد تحديث الكشف تُحجز احترازيًا حتى التحديث التالي. راجع الفوائد الفعلية مع البنك، وأدخلها كحركة. لا نفترض إعفاءً.',true)+pair(btn('تحديث الكشف','statement()'),btn('تسجيل سداد','entry(4)')))+
+box('التعافي خطوة بخطوة',row('الدخل المحقق ناقص الاستهلاك والرسوم',m(x.flow))+row('فائض مؤكد قابل للتخصيص',m(x.real))+(!D.goal?note('حدّد هدف احتياطي الطوارئ لتوزيع الفائض.'):row('للرصد الاحتياطي',m(x.buffer))+row('سداد إضافي ممكن',m(x.extra))+row('ادخار بعد تغطية الدين',m(pos(x.real-x.buffer-x.extra))))+'<small>نأخذ الأقل بين النقد الحر وصافي دخل الدورة بعد السداد والادخار والسلف والاستثمار. أي مبلغ محجوز للكشف مستبعد من السداد الإضافي. لا تنفيذ تلقائي.</small>'+btn('تسجيل ادخار','entry(6)')))}
+function stockEdit(i=-1){let p=D.stock[i]||{n:'',u:'قطعة',q:0,min:0,want:100}
+form('صنف في البيت',input('n','الصنف',p.n,'text')+input('u','الوحدة',p.u,'text')+input('q','الموجود الآن',p.q/100)+pair(input('min','حد التنبيه',p.min/100),input('want','الكمية المستهدفة',p.want/100)),v=>{
+let d=clone(D),a={id:p.id||String(Date.now()),n:v.n.trim(),u:v.u.trim(),q:num(v.q),min:num(v.min),want:num(v.want)}
+check(a.n&&a.u&&a.want>a.min,'المستهدف لازم يتجاوز حد التنبيه');check(!d.stock.some((b,j)=>j!==i&&a.n===b.n&&a.u===b.u),'الصنف موجود بالفعل')
+if(i<0)d.stock.push(a);else d.stock[i]=a;save(d)})}
+function consume(i){form('استهلاك '+esc(D.stock[i].n),input('q','الكمية المستهلكة'),v=>{let d=clone(D);d.stock[i].q-=num(v.q);check(d.stock[i].q>=0,'الموجود أقل');save(d)})}
+function prices(p){return D.tx.filter(x=>expense(x)&&x.n===p.n&&x.u===p.u&&x.q).sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({d:x.d,a:Math.round(x.a*100/x.q)}))}
+function house(x){let cost=0,missing=0,list='',all=''
+D.stock.forEach((p,i)=>{let ps=prices(p),price=ps.at(-1)?.a,qty=pos(p.want-p.q),title=esc(p.n)+' • '+esc(p.u)
+if(p.q<=p.min){let total=Math.round(qty*(price||0)/100);cost+=total;if(!price)missing++;list+=row(title+' × '+fmt(qty),price?m(total):'بلا سعر')}
+all+=box(title,row('الموجود',fmt(p.q))+bar(p.q,p.want)+row('تنبيه / مستهدف',fmt(p.min)+' / '+fmt(p.want))+pair(btn('استهلاك','consume('+i+')'),btn('تعديل','stockEdit('+i+')'))+btn('تسجيل شراء وتحديث المخزون','entry(0,0,'+i+')',true))})
+return grid(box('قائمة الشراء',list||'لا توجد نواقص مسجلة' )+box('تكلفة بالأسعار الأخيرة',row('الأصناف المسعّرة',m(cost))+row('بدون سعر',missing)+row('المتاح لبند البيت',m(x.home))+(cost>x.home?note('تجاوز المتاح '+m(cost-x.home),true):'')+btn('＋ إضافة صنف','stockEdit()',true)+'<small>تظهر النواقص عند بلوغ حد التنبيه. سجّل الشراء من بطاقة الصنف مرة واحدة فقط.</small>'),all||box('المخزون','ابدأ بالأصناف الأساسية زي الزيت والأرز. أدخل الوحدة نفسها كل مرة لمقارنة الأسعار.'))}
+function history(){return (D.old?.expenses||[]).map(e=>({n:String(e.note||e.cat||'قديم'),a:num(e.amount),d:e.date,t:0,k:0,old:true,cat:e.cat||'قديم'})).concat(D.tx).sort((a,b)=>b.d.localeCompare(a.d))}
+function analysis(){let groups=new Map(),ps=new Map(),rec='',price=''
+for(let x of history().filter(expense)){let name=x.n.trim().toLowerCase();if(!name)continue
+if(!groups.has(name))groups.set(name,[]);groups.get(name).push(x)
+if(x.q)ps.set(JSON.stringify([x.n,x.u]),x)}
+groups.forEach((a,n)=>{let dates=[...new Set(a.map(x=>x.d))];if(dates.length>=3){let avg=days(dates.at(-1),dates[0])/(dates.length-1);rec+=row(esc(n)+' • '+dates.length+' أيام مختلفة','كل '+avg.toFixed(1)+' يوم تقريبًا')+row('الإجمالي',m(sum(a)))}})
+ps.forEach(p=>{let a=prices(p),v=a.at(-1).a,w=a.at(-2)?.a;price+=row(esc(p.n)+' / '+esc(p.u),m(v)+(w?' • '+((v/w-1)*100).toFixed(1)+'%':''))+'<small>'+a.slice(-6).reverse().map(z=>z.d+' · '+m(z.a)).join(' | ')+'</small>'})
+return box('مصروفات متكررة',rec||'اكتب نفس الوصف في ٣ أيام مختلفة لاكتشاف التكرار.')+box('تغيّر سعر الوحدة',price||'أدخل الاسم والكمية والوحدة عند الشراء لبدء المقارنة.')}
+function undo(){try{let d=clone(D),a=d.tx.pop();if(!a||!confirm('إلغاء آخر حركة مسجلة بمبلغ '+fmt(a.a)+'؟'))return
+if(a.stock){let p=d.stock.find(p=>p.id===a.stock);check(p&&p.q>=a.q,'راجع كمية المخزون أولًا');p.q-=a.q}
+if(d.marker>d.tx.length){d.marker=d.tx.length;d.bill=null}save(d)}catch(e){alert(e.message)}}
+function report(x){return 'مصروفاتي • '+x.start+' — '+today+'\n'+cats.map((k,i)=>k+' '+fmt(x.spent[i])).join('\n')+'\nالسيولة '+fmt(x.c)+'\nالدين '+fmt(x.b)+'\nالمدخرات '+fmt(x.s)+'\nصافي تحويل الادخار '+fmt(x.net)+' جنيه'}
+function records(x){return grid(box('سجل الحركات',pair(btn('＋ تسجيل','entry()',true),btn('إلغاء الأخيرة','undo()'))+'<label>بحث بالاسم أو الشهر<input id="search" oninput="filterLog(this.value)" placeholder="مثال 2026-12"></label><div id="log"></div>'),box('ملخص الدورة','<textarea id="rep" readonly>'+report(x)+'</textarea>'+btn('نسخ الملخص','copyText("rep")'))+analysis())}
+function filterLog(s=''){let list=history().filter(x=>[x.d,x.n,x.old?x.cat:types[x.t],cats[x.k]].join(' ').includes(s));$('log').innerHTML=row('إجمالي المصروفات المعروضة',m(sum(list.filter(expense))))+list.map(x=>row(esc(x.n||types[x.t])+'<br><small>'+x.d+' · '+(x.old?'أرشيف • '+esc(x.cat):types[x.t]+(expense(x)?' • '+cats[x.k]:''))+'</small>',m(x.a))).join('')}
+
+
+function download(name,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+async function copyText(id){let e=$(id);e.select();try{await navigator.clipboard.writeText(e.value);toast('تم النسخ')}catch{if(!document.execCommand('copy'))toast('انسخ النص المحدد يدويًا')}}
+function restore(data){try{check(data,'لا توجد نسخة هنا. افتح ملف JSON أو الصق محتواه.');let o=JSON.parse(data)
+if(o.kind==='opening'){check(!raw&&!D.tx.length,'ملف البداية لأول تشغيل فقط. استخدم نسخة كاملة للنقل.');o={...clone(init),...o.settings}}
+if(o.v===3){validate(o);if(confirm('استبدال الوضع الحالي بنسخة فيها '+o.tx.length+' حركة؟ صدّر بياناتك أولًا إذا احتجتها.'))save(o,'تمت الاستعادة',true)}
+else{legacy(o);let d=clone(D);if(confirm('استيراد '+o.expenses.length+' مصروف في أرشيف منفصل؟ يحل محل الأرشيف السابق فقط دون تغيير الرصيد.')){d.old=o;save(d,'تم استيراد الأرشيف')}}}catch(e){alert('لم يتم الاستيراد. '+e.message)}}
+function readKey(k){try{return localStorage.getItem(k)}catch{return null}}
+function opening(){form('أرصدة البداية',note('عدّل الرصيد قبل أول حركة فقط. التغيير يعيد حساب السجل كله.',true)+input('start','أول يوم',D.start,'date')+['السيولة','المدخرات','مديونية الكارت'].map((n,i)=>input(['cash','saved','debt'][i],n,D[['cash','saved','debt'][i]]/100)).join(''),v=>{let d=clone(D);check(v.start<=today);d.start=v.start;for(let k of ['cash','saved','debt'])d[k]=num(v[k]);d.review='';d.bill=null;save(d)})}
+function dataPage(){
+let o=D.old
+return grid(box('الحفظ والنقل',note('الحفظ في المتصفح على هذا الجهاز. لا توجد مزامنة. صدّر نسخة قبل نقل الملف أو مسح بيانات المتصفح. ملف النسخة يحتوي أرقامك دون تشفير.')+btn('تنزيل نسخة كاملة JSON',"download('Masrofati-'+today,JSON.stringify(D))",true)+'<label>استعادة نسخة أو استيراد أرشيف قديم<input type="file" accept=".json,.txt" onchange="if(this.files[0])this.files[0].text().then(restore);this.value=null"></label>' +btn('استرجاع ما قبل آخر استيراد كامل',"restore(readKey(key+'.restore'))")+btn('استعادة الحفظ السابق',"restore(readKey(key+'.prev'))"))+
+fold('نقل يدوي بالنسخ واللصق','<textarea id="manual" placeholder="الصق JSON هنا"></textarea>'+btn('عرض ونسخ بياناتي',"$('manual').value=JSON.stringify(D);copyText('manual')")+btn('استيراد النص',"restore($('manual').value)"))+
+box('إعداد الأرصدة',row('تاريخ البداية',D.start)+btn('تصحيح البداية','opening()')+btn('ميزانية الشهر','go(1)')),
+box('نقل بيانات مصروفاتي القديمة',btn('قراءة النسخة القديمة من المتصفح',"restore(readKey('masrofati:v1'))")+'<p>لو لم تظهر، افتح التطبيق القديم على الكمبيوتر في نفس المتصفح الذي سجلت فيه. من أدوات المطور اختر Application ثم Local Storage وانسخ قيمة المفتاح التالي من مصدر التطبيق، ثم الصقها في النقل اليدوي.</p><pre>masrofati:v1</pre><small>أرصدة البداية تشمل أثر الماضي. الأرشيف يظهر في السجل والتحليل فقط. لا نحذف الأصل ولا نسحب بيانات حسابك السحابي.</small>')+
+(o?box('الأرشيف المستورد',row('مصروفات',o.expenses.length)+(o.loans||[]).map(a=>row(esc(a.person)+' • '+(a.repaidDate?'مردودة':'سلفة'),esc(a.amount)+' ج')).join('')+(o.invest||[]).map(a=>row(esc(a.name)+' • قيمة الاستثمار',esc(a.value)+' ج')).join('')+btn('تصدير الأصل بكل الإعدادات',"download('Masrofati-v1',JSON.stringify(D.old))")):'')+
+fold('طريقة الاستخدام','<p>١. من الخطة اضبط الباقي من الدورة الحالية وحدّث الكشف.</p><p>٢. يوم القبض سجّل المبلغ الفعلي ثم أكّد الضروريات. تبدأ دورة جديدة مع كل مرتب. راجع أي التزامات متأخرة وأضفها للضروريات الأخرى عند التأكيد.</p><p>٣. يوميًا سجّل المصروف مرة واحدة. عند الخطأ استخدم إلغاء الأخيرة من السجل. لا تسجّل سداد الكارت كمصروف آخر.</p><p>٤. راجع بند البيت والمخزون قبل التسوق. للادخار استخدم تحويلًا بعد تنفيذه. السلف والاستثمارات حركات نقدية منفصلة عن الدخل.</p>'))}
+function render(){
+today=now();let x=model()
+$('nav').innerHTML=tabs.map((t,i)=>`<button class="${page===i?'on':''}" onclick="go(${i})">${t}</button>`).join('')
+$('store').textContent=local&&!broken?'● حفظ محلي · جنيه مصري':'⚠ حفظ غير متاح'
+$('app').innerHTML=(broken?note('تعذرت قراءة الحفظ. هذه أرقام البداية فقط. نزّل الأصل واستعد نسخة سليمة.',true)+btn('تنزيل الأصل',"download('recovery',raw)"):'')+(!local?note('هذه الجلسة مؤقتة. انسخ بياناتك قبل الإغلاق من بياناتي.',true):'')+[home,plan,house,records,dataPage][page](x)
+statusLine();if(page===3)filterLog()
+if(!raw&&local&&!broken&&page===0)$('app').innerHTML=box('أهلًا بك في مصروفاتي',note('بعد التثبيت افتح التطبيق من الأيقونة واستورد ملف البداية الخاص بك مرة واحدة. الأرقام هنا فارغة حتى تبدأ.')+btn('استيراد ملف البداية','go(4)',true)+btn('إدخال الأرصدة يدويًا','opening()'))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today!==now()&&!$('modal').open)render()})
+render()
+</script></html>
+
