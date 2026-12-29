@@ -263,6 +263,46 @@ function syncPanel(){
  '<div id="sync-conflict" '+(syncConflict?'':'hidden')+'>'+btn('مراجعة التعارض','syncResolve()',true)+'</div>'+
  (readKey(key+'.sync.conflict.local')?btn('تنزيل نسخة الجهاز قبل التعارض',"download('Masrofati-local-conflict',readKey(key+'.sync.conflict.local'))"):'')+(readKey(key+'.sync.conflict.cloud')?btn('تنزيل نسخة السحابة قبل التعارض',"download('Masrofati-cloud-conflict',readKey(key+'.sync.conflict.cloud'))"):'')+'<small>البيانات المالية مشفرة قبل رفعها. ابدأ من الجهاز الذي يحتوي على السجل الصحيح ثم استخدم الحساب وعبارة التشفير نفسيهما على الجهاز الآخر. عند التعارض لا يتم الدمج أو الاستبدال تلقائيًا.</small>')
 }
+
+function syncRecoveryStart(email=''){
+ const f=form('استعادة كلمة مرور مصروفاتي',
+ note('هنبعت رابط آمن للبريد المسجل. افتح الرابط من المتصفح ثم اختار كلمة مرور جديدة. عبارة التشفير لا تتغير.')+
+ input('email','البريد المسجل',email,'email'),async v=>{
+ const b=f.querySelector('button.primary');b.disabled=true;
+ try{
+  check(navigator.onLine,'اتصل بالإنترنت أولاً.');
+  const redirect=location.origin+location.pathname.replace(/index[.]html$/,'');
+  await syncRequest('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),'POST',{email:v.email.trim().toLowerCase()});
+  $('err').innerHTML=note('لو البريد مسجل هيوصلك رابط استعادة. راجع البريد الوارد والرسائل غير المرغوب فيها. استخدم أحدث رسالة فقط.');
+ }catch(e){$('err').innerHTML=note(esc(e.message),true)}
+ finally{b.disabled=false}
+ },'إرسال رابط الاستعادة');
+}
+function syncRecoveryHandle(){
+ const p=new URLSearchParams(location.hash.slice(1));
+ if(!p.has('access_token')&&!p.has('error_code')&&!p.has('error'))return;
+ const type=p.get('type'),token=p.get('access_token');
+ history.replaceState(null,'',location.pathname+location.search);
+ if(p.has('error')||p.has('error_code')){toast('الرابط غير صالح أو منتهي. اطلب رابط استعادة جديد.');return}
+ if(type!=='recovery'||!token)return;
+ const f=form('اختار كلمة مرور جديدة',
+ note('اكتب كلمة مرور جديدة لحساب مصروفاتي، ١٠ أحرف على الأقل. لا تستخدم عبارة التشفير كلمة مرور.')+
+ '<label>كلمة المرور الجديدة<input type="password" autocomplete="new-password" name="password" required minlength="10"></label>'+
+ '<label>تأكيد كلمة المرور<input type="password" autocomplete="new-password" name="confirm" required minlength="10"></label>',
+ async v=>{
+ const b=f.querySelector('button.primary');b.disabled=true;
+ try{
+  check(v.password.length>=10&&v.password===v.confirm,'تأكد من تطابق كلمتي المرور وأن الطول ١٠ أحرف على الأقل.');
+  await syncRequest('/auth/v1/user','PUT',{password:v.password},token);
+  syncEpoch++;syncSession=null;syncConflict=null;clearTimeout(syncTimer);
+  try{localStorage.removeItem(syncKey)}catch{}
+  try{await syncRequest('/auth/v1/logout?scope=local','POST',null,token)}catch{}
+  $('modal').close();syncState('المزامنة غير مفعّلة');render();toast('تم تغيير كلمة المرور. سجّل الدخول من جديد.');syncLogin();
+ }catch(e){$('err').innerHTML=note(esc(e.message)+' — لو الرابط منتهي اطلب واحدًا جديدًا.',true)}
+ finally{b.disabled=false}
+ },'حفظ كلمة المرور الجديدة');
+}
+
 function syncLogin(){
  if(syncBusy)return;
  const f=form('ربط جهاز بالمزامنة',
@@ -271,7 +311,7 @@ function syncLogin(){
  input('email','بريدك الإلكتروني','','email')+
  '<label>كلمة مرور الحساب<input name="password" type="password" autocomplete="current-password" required minlength="10"></label>'+
  '<label>عبارة تشفير منفصلة (١٢ حرفًا على الأقل)<input name="phrase" type="password" autocomplete="off" required minlength="12"></label>'+
- '<small>لا تستخدم نفس عبارة التشفير وكلمة المرور. احتفظ بالعبارة ونسخة JSON الخاصة؛ لا يمكن استعادة البيانات المشفرة بدونها.</small>',
+ '<small>لا تستخدم نفس عبارة التشفير وكلمة المرور. احتفظ بالعبارة ونسخة JSON الخاصة؛ لا يمكن استعادة البيانات المشفرة بدونها.</small>'+btn('نسيت كلمة المرور؟',"syncRecoveryStart(document.querySelector('#modal input[name=email]').value)"),
  async v=>{
   let submit=f.querySelector('button.primary');submit.disabled=true;
   try{
@@ -337,6 +377,6 @@ window.addEventListener('focus',()=>syncSchedule(250));document.addEventListener
 setInterval(()=>{if(syncSession&&!document.hidden&&!syncConflict)syncOnce()},20000);
 if(syncSession)syncSchedule(1200);
 
-render()
+render();syncRecoveryHandle()
 </script></html>
 
