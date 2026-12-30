@@ -1,4 +1,4 @@
-const prefix='masrofati:'+self.registration.scope+':',cache=prefix+'5';
+const prefix='masrofati:'+self.registration.scope+':',cache=prefix+'6';
 const paths=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(cache);
